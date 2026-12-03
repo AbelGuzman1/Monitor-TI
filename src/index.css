@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "./styles/request-stepper.css";
+@import "./styles/activity-timeline.css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Rica Corporate Identity Tokens */
+  --brand-primary: #0033A0;
+  --brand-secondary: #4066B8;
+  --brand-danger: #F4313F;
+  --brand-blue-light: #DCEAF7;
+  --brand-peach-light: #FBE3D6;
+  --brand-blue-secondary: #4066B8;
+  --brand-slate: #515D73;
+
+  --app-background: #EAF2FB;
+  --surface-primary: #F4F8FD;
+  --surface-secondary: #DCEAF7;
+
+  --text-primary: #1F2A44;
+  --text-secondary: #515D73;
+  --text-on-primary: #EAF2FB;
+  --text-danger: #B32032;
+
+  --border-default: #D6E2F1;
+  --connector-pending: #B8CBE4;
+  --warning-background: #FBE3D6;
+
+  --font-family: 'Poppins', sans-serif;
+  --radius-card: 16px;
+  --radius-button: 10px;
+
+  /* Light Mode (Default — Rica Blue Chromatic Line, no pure white) */
+  --background: #EAF2FB;
+  --surface: #F4F8FD;
+  --surface-alt: #EEF4FB;
+  --foreground: #1F2A44;
+  --muted: #EEF4FB;
+  --muted-foreground: #515D73;
+  --border: #D6E2F1;
+  --input: #D6E2F1;
+  --ring: #0033A0;
+
+  --sidebar-bg: #0033A0;
+  --sidebar-hover: #4066B8;
+  --sidebar-foreground: #F4F8FD;
+
+  --primary: #0033A0;
+  --primary-foreground: #F4F8FD;
+  --secondary: #DCEAF7;
+  --secondary-foreground: #0033A0;
+  --destructive: #F4313F;
+  --destructive-foreground: #F4F8FD;
+  --accent: #DCEAF7;
+  --accent-foreground: #0033A0;
+
+  --card: #F4F8FD;
+  --card-foreground: #0F172A;
+  --popover: #F4F8FD;
+  --popover-foreground: #0F172A;
+
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #0B1120;
+  --surface: #111827;
+  --foreground: #F8FAFC;
+  --muted: #1E293B;
+  --muted-foreground: #94A3B8;
+  --border: #1E293B;
+  --input: #1E293B;
+  --ring: #4066B8;
+
+  --primary: #4066B8;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1E293B;
+  --secondary-foreground: #DCEAF7;
+  --destructive: #F4313F;
+  --destructive-foreground: #FFFFFF;
+  --accent: #1E293B;
+  --accent-foreground: #DCEAF7;
+
+  --card: #111827;
+  --card-foreground: #F8FAFC;
+  --popover: #111827;
+  --popover-foreground: #F8FAFC;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    font-family: var(--font-family);
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Scrollbars finas estilo macOS */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(81, 93, 115, 0.28);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 51, 160, 0.45);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+}
+
+/* Liquid Glass — superficies translúcidas con identidad Rica */
+.liquid-glass {
+  background: rgba(244, 248, 253, 0.78);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(214, 226, 241, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 16px rgba(0, 51, 160, 0.04);
+}
+
+.dark .liquid-glass {
+  background: rgba(17, 24, 39, 0.78);
+  border-color: rgba(255, 255, 255, 0.1);
+}

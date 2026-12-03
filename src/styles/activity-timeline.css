@@ -1,0 +1,123 @@
+.activity-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.timeline-event {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  column-gap: 14px;
+  position: relative;
+}
+
+.timeline-event:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 17px;
+  bottom: -17px;
+  width: 2px;
+  background: var(--connector-pending);
+  z-index: 0;
+}
+
+.timeline-marker {
+  width: 34px;
+  height: 34px;
+  margin-left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: var(--text-on-primary);
+  position: relative;
+  z-index: 1;
+}
+
+.timeline-marker svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+
+.timeline-marker.is-warning {
+  background: var(--warning-background);
+  color: var(--text-danger);
+  border: 1px solid var(--brand-danger);
+}
+
+.timeline-marker.is-critical {
+  background: var(--brand-danger);
+  color: var(--text-on-primary);
+}
+
+.timeline-event-content {
+  min-width: 0;
+  padding-bottom: 22px;
+}
+
+.timeline-event-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.timeline-event-date {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.timeline-event-description {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.event-source {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--surface-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.timeline-event.is-new .timeline-event-content {
+  animation:
+    timeline-enter 320ms ease-out both,
+    timeline-highlight 1600ms ease-out both;
+}
+
+@keyframes timeline-enter {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes timeline-highlight {
+  from {
+    background-color: var(--surface-secondary);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-event-content {
+    animation: none !important;
+    transition: none !important;
+  }
+}
