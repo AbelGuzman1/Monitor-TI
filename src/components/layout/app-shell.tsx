@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Spotlight } from '@/components/shared/spotlight'
-import { articleIcon } from '@/components/shared/norte'
+import { articleIcon, isMissingApprover, isOverdue } from '@/components/shared/norte'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -78,6 +78,8 @@ export function AppShell({
     queryFn: () => supportHubService.getNotifications(),
   })
 
+  const attentionQuery=useQuery({queryKey:['requests'],queryFn:supportHubService.getRequests,refetchInterval:30000})
+  const attentionCount=(attentionQuery.data??[]).filter(r=>isOverdue(r)||isMissingApprover(r)).length
   const unreadCount = notifications.filter((n) => !n.read).length
 
   React.useEffect(() => {
@@ -145,7 +147,6 @@ export function AppShell({
                 type="button"
                 onClick={() => {
                   onGlobalSearchChange('')
-                  onGlobalSearchChange('')
                   onSelectModule(item.id)
                   setMobileOpen(false)
                 }}
@@ -169,6 +170,7 @@ export function AppShell({
                 {!collapsed && (
                   <span className="relative z-10 truncate">{item.label}</span>
                 )}
+                {item.id==='atencion'&&attentionCount>0&&<span aria-label={attentionCount+' registros requieren atención'} className="relative z-10 ml-auto rounded-full bg-[#C43850] px-1.5 min-w-5 h-5 text-center leading-5 text-[11px] font-semibold text-[#FCE3E7]">{attentionCount}</span>}
               </button>
               </React.Fragment>
             )

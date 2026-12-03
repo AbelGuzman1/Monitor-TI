@@ -6,6 +6,8 @@ import type { SupportRequest, OperationalStatus } from '@/types/support-hub'
 export type Tone = 'blue'|'green'|'amber'|'red'|'gray'
 export function toneFor(s:OperationalStatus):Tone {return s==='completado'||s==='firmado'?'green':s==='vencido'?'red':s==='pendiente'||s==='observado'?'amber':'blue'}
 export function isOverdue(r:SupportRequest){return r.status!=='completado'&&(r.status==='vencido'||Number.isFinite(Date.parse(r.slaTargetAt))&&Date.parse(r.slaTargetAt)<Date.now())}
+// Only explicitly confirmed missing assignments are actionable; absent fields mean unknown.
+export function isMissingApprover(r:SupportRequest){return r.status!=='completado'&&r.approvalRequired===true&&(r.approverName===null||typeof r.approverName==='string'&&!r.approverName.trim())}
 export function requestTone(r:SupportRequest):Tone{return isOverdue(r)?'red':toneFor(r.status)}
 export const statusLabel:Record<OperationalStatus,string>={completado:'Completada',firmado:'Firmada',vencido:'Fuera de plazo',pendiente:'Pendiente',observado:'Observada',en_proceso:'En proceso'}
 export function articleIcon(title:string):LucideIcon {
@@ -27,7 +29,7 @@ export function articleIcon(title:string):LucideIcon {
 }
 export function RequestCard({request:r,onClick}:{request:SupportRequest,onClick?:()=>void}){
  const Icon=articleIcon(r.title)
- const body=<><span className="norte-icon h-12 w-12"><Icon size={24}/></span><span className="min-w-0 flex-1"><span className="block text-xs opacity-80">{r.ticketNumber}</span><span className="block font-semibold text-sm break-words">{r.title}</span><span className="block text-xs mt-1">{isOverdue(r)?statusLabel.vencido:statusLabel[r.status]}</span></span><span className="max-w-[110px] shrink-0 text-center text-xs"><span className="norte-icon h-8 w-8 !rounded-full mx-auto mb-1">{r.assignee?.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('')||'—'}</span>{r.assignee||'Sin asignar'}</span>{onClick&&<ChevronRight size={15} className="shrink-0"/>}</>
+ const body=<><span className="norte-icon h-12 w-12"><Icon size={24}/></span><span className="min-w-0 flex-1"><span className="block text-xs opacity-80">{r.ticketNumber}</span><span className="block font-semibold text-sm break-words">{r.title}</span><span className="block text-xs mt-1">{isOverdue(r)?statusLabel.vencido:statusLabel[r.status]}{isMissingApprover(r)&&<span className="block font-medium text-[var(--tone-red-text)]">Sin aprobador</span>}</span></span><span className="max-w-[110px] shrink-0 text-center text-xs"><span className="norte-icon h-8 w-8 !rounded-full mx-auto mb-1">{r.assignee?.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('')||'—'}</span>{r.assignee||'Sin asignar'}</span>{onClick&&<ChevronRight size={15} className="shrink-0"/>}</>
  const cls='norte-card tone-'+requestTone(r)+' flex items-center gap-3 p-3 w-full text-left'
  return onClick?<button className={cls} onClick={onClick}>{body}</button>:<div className={cls}>{body}</div>
 }

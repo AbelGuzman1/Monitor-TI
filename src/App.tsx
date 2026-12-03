@@ -30,7 +30,7 @@ export function App() {
       case 'inicio':
         return <InicioPage onNavigate={setActiveModule} />
       case 'atencion':
-        return <SolicitudesPage globalSearch={globalSearch} initialFilter="vencido" />
+        return <SolicitudesPage globalSearch={globalSearch} initialFilter="attention" />
       case 'firmas':
         return <FirmasPage globalSearch={globalSearch} />
       case 'solicitudes':

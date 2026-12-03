@@ -54,6 +54,9 @@ export interface SignatureDocument {
 }
 
 export interface SupportRequest {
+  approvalRequired?: boolean
+  approverName?: string | null
+  completedAt?: string | null
   parentRequestNumber?: string
   tasks?: { number: string; title: string; assignee?: string }[]
   id: string
