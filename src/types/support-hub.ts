@@ -39,6 +39,7 @@ export interface StatusDistributionPoint {
 }
 
 export interface SignatureDocument {
+  assignee?: string
   id: string
   code: string
   title: string
@@ -53,6 +54,8 @@ export interface SignatureDocument {
 }
 
 export interface SupportRequest {
+  parentRequestNumber?: string
+  tasks?: { number: string; title: string; assignee?: string }[]
   id: string
   ticketNumber: string
   title: string

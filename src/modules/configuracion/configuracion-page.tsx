@@ -1,69 +1,7 @@
-import { Badge } from '@/components/ui/badge'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { useState } from 'react'
+import { Palette, Bell, LayoutDashboard, RefreshCw, ShieldCheck, Info, ChevronRight } from 'lucide-react'
 import { useTheme } from '@/components/shared/theme-provider'
-import { Button } from '@/components/ui/button'
+import { Sheet } from '@/components/ui/sheet'
 import { IS_MOCK_MODE } from '@/services/api-client'
-
-export function ConfiguracionPage() {
-  const { theme, toggleTheme } = useTheme()
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL || 'https://localhost:7001/api/v1'
-
-  return (
-    <div className="space-y-4 max-w-3xl">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">Configuración</h1>
-        <p className="text-xs text-[var(--muted-foreground)]">
-          Preferencias de interfaz y parámetros de conexión con el backend
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Apariencia</CardTitle>
-          <CardDescription>
-            El modo claro es el predeterminado según la identidad visual de Rica.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-between">
-          <span className="text-sm font-medium">
-            Tema actual: {theme === 'light' ? 'Claro' : 'Oscuro'}
-          </span>
-          <Button variant="outline" size="sm" onClick={toggleTheme}>
-            Cambiar a modo {theme === 'light' ? 'oscuro' : 'claro'}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Conexión con Backend (ASP.NET Core)</CardTitle>
-          <CardDescription>
-            Las integraciones con ZapSign y ServiceNow se gestionan exclusivamente
-            desde el servidor.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-xs">
-          <div className="flex items-center justify-between rounded-lg border border-[var(--border)] p-3">
-            <span className="text-[var(--muted-foreground)]">URL de API</span>
-            <code className="font-mono font-medium">{apiUrl}</code>
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-[var(--border)] p-3">
-            <span className="text-[var(--muted-foreground)]">
-              Origen de datos
-            </span>
-            <Badge variant={IS_MOCK_MODE ? 'warning' : 'success'}>
-              {IS_MOCK_MODE ? 'Datos de prueba (Mock)' : 'API REST Oficial'}
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
+const settings=[{t:'Apariencia',d:'Claro, oscuro y sistema',i:Palette,tone:'blue'},{t:'Notificaciones',d:'Preferencias de avisos',i:Bell,tone:'amber'},{t:'Personalización',d:'Vista del resumen',i:LayoutDashboard,tone:'gray'},{t:'Integraciones',d:'ServiceNow y ZapSign',i:RefreshCw,tone:'blue'},{t:'Seguridad',d:'Sesión y permisos',i:ShieldCheck,tone:'gray'},{t:'Acerca de Support Hub',d:'Versión y diagnóstico',i:Info,tone:'gray'}]
+export function ConfiguracionPage(){const {theme,preference,setPreference}=useTheme();const [selected,setSelected]=useState(-1);return <div className="space-y-5 max-w-3xl"><header><h1 className="text-2xl font-semibold">Configuración</h1><p className="text-sm text-[var(--text-secondary)]">Preferencias y estado de las integraciones.</p></header><section className="norte-panel p-5 space-y-2">{settings.map((s,i)=><button className="flex items-center gap-3 w-full rounded-xl p-3 hover:bg-[var(--surface-secondary)] text-left" key={s.t} onClick={()=>setSelected(i)}><span className={'norte-icon w-11 h-11 tone-'+s.tone}><s.i size={22}/></span><span className="flex-1"><strong className="block text-sm">{s.t}</strong><span className="text-xs text-[var(--text-secondary)]">{s.d}</span></span><ChevronRight size={16}/></button>)}</section><Sheet open={selected>=0} onOpenChange={o=>{if(!o)setSelected(-1)}} title={settings[selected]?.t??''}><div className="space-y-3 text-sm">{selected===0?<><p>Modo actual: {theme==='light'?'Claro':'Oscuro'}</p>{(['light','dark','system'] as const).map(v=><button key={v} aria-pressed={preference===v} onClick={()=>setPreference(v)} className={'norte-card tone-blue w-full p-3 text-left '+(preference===v?'ring-2 ring-[var(--tone-accent)]':'')}>{v==='light'?'Claro':v==='dark'?'Oscuro':'Sistema'}</button>)}</>:selected===3?<><p>API: {import.meta.env.VITE_API_BASE_URL||'https://localhost:7001/api/v1'}</p><p>{IS_MOCK_MODE?'Modo demostración; no hay conexión real verificada.':'Modo API; la configuración no confirma conexión con los sistemas de origen.'}</p></>:selected===5?<><p>Support Hub · Norte UI</p><p>Modo {IS_MOCK_MODE?'demostración':'API'}</p></>:<p>La configuración de esta sección depende de la implementación y permisos del backend.</p>}</div></Sheet></div>}

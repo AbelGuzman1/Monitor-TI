@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./styles/request-stepper.css";
 @import "./styles/activity-timeline.css";
+@import "./styles/norte.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -136,3 +137,6 @@
   background: rgba(17, 24, 39, 0.78);
   border-color: rgba(255, 255, 255, 0.1);
 }
+
+/* Semantic surfaces in dark mode must follow the base light tokens. */
+.dark{--text-primary:#E6EEF9;--text-secondary:#AAB9CE;--surface-primary:#111C2D;--surface-secondary:#25354D;--border-default:#34445A;--text-danger:#FF9DAE;--app-background:#0B1120;--text-on-primary:#E6EEF9;--warning-background:#45252E;--connector-pending:#506178;--surface-alt:#19273B}

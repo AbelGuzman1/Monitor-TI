@@ -1,77 +1,20 @@
-import { Download } from 'lucide-react'
-import { toast } from 'sonner'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-
-const REPORTS = [
-  {
-    id: 'rep-sla',
-    title: 'Informe Mensual de Cumplimiento SLA',
-    description:
-      'Consolidado de tiempos de respuesta y resolución en ServiceNow.',
-    period: 'Noviembre 2026',
-  },
-  {
-    id: 'rep-zapsign',
-    title: 'Auditoría de Firmas Electrónicas (ZapSign)',
-    description:
-      'Detalle de documentos firmados, pendientes y vencidos por departamento.',
-    period: 'Noviembre 2026',
-  },
-  {
-    id: 'rep-ops',
-    title: 'Productividad por Colaborador',
-    description:
-      'Distribución de carga operativa y casos escalados por especialista.',
-    period: 'Últimos 30 días',
-  },
-]
-
-export function InformesPage() {
-  const handleExport = (title: string) => {
-    toast.info('Generación de informe solicitada', {
-      description: `El backend ASP.NET Core generará "${title}" con el logotipo oficial de Rica.`,
-    })
-  }
-
-  return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">Informes</h1>
-        <p className="text-xs text-[var(--muted-foreground)]">
-          Reportes ejecutivos y operativos listos para exportación institucional
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {REPORTS.map((rep) => (
-          <Card key={rep.id} className="flex flex-col justify-between">
-            <CardHeader>
-              <CardTitle>{rep.title}</CardTitle>
-              <CardDescription>{rep.description}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center justify-between pt-2">
-              <span className="text-xs font-medium text-[var(--muted-foreground)]">
-                {rep.period}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleExport(rep.title)}
-              >
-                <Download className="h-3.5 w-3.5" />
-                Exportar PDF
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  )
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { FileText, FileSpreadsheet, Package, FileSignature, Clock, Users } from 'lucide-react'
+import { RequestCard, isOverdue } from '@/components/shared/norte'
+import { Sheet } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorState } from '@/components/ui/states'
+import { IS_MOCK_MODE } from '@/services/api-client'
+import { supportHubService } from '@/services/support-hub.service'
+export function InformesPage(){
+ const requests=useQuery({queryKey:['requests'],queryFn:supportHubService.getRequests})
+ const sigs=useQuery({queryKey:['signatures'],queryFn:supportHubService.getSignatures})
+ const [month,setMonth]=useState(new Date().toISOString().slice(0,7)),[report,setReport]=useState(-1)
+ if(requests.isLoading||sigs.isLoading)return <Skeleton className="h-96"/>
+ if(requests.isError||sigs.isError)return <ErrorState onRetry={()=>{void requests.refetch();void sigs.refetch()}}/>
+ const rows=(requests.data??[]).filter(r=>r.createdAt.slice(0,7)===month),signs=(sigs.data??[]).filter(s=>s.sentAt.slice(0,7)===month)
+ const closed=rows.filter(r=>r.status==='completado'),late=rows.filter(isOverdue),pct=rows.length?closed.length/rows.length*100:0
+ const reports=[{name:'Informe general',icon:Package,tone:'blue',rows},{name:'Equipo de soporte',icon:Users,tone:'gray',rows},{name:'Firmas y seguimiento',icon:FileSignature,tone:'amber',rows:[]},{name:'Retrasos y tiempos',icon:Clock,tone:'red',rows:late}]
+ return <div className="space-y-5"><header className="flex items-center justify-between flex-wrap gap-3"><div><h1 className="text-2xl font-semibold">Informes</h1><p className="text-sm text-[var(--text-secondary)]">Cohorte de solicitudes recibidas en el mes seleccionado.</p></div><input aria-label="Mes del informe" type="month" value={month} onChange={e=>setMonth(e.target.value)} className="rounded-xl border bg-[var(--surface)] p-2 text-sm"/></header><section className="norte-card tone-green p-6 flex flex-wrap justify-center gap-8 items-center"><svg viewBox="0 0 150 150" className="w-40" role="img" aria-label={pct.toFixed(1)+' por ciento completadas'}><circle cx="75" cy="75" r="55" fill="none" stroke="var(--tone-mid)" strokeWidth="13"/><circle cx="75" cy="75" r="55" fill="none" stroke="var(--tone-accent)" strokeWidth="13" strokeDasharray={pct/100*345.58+' 345.58'} transform="rotate(-90 75 75)" strokeLinecap="round"/><text x="75" y="77" textAnchor="middle" fontSize="25" fontWeight="600" fill="var(--tone-text)">{rows.length?pct.toFixed(1)+'%':'—'}</text><text x="75" y="94" fontSize="10" textAnchor="middle" fill="var(--tone-text)">Completadas</text></svg><div className="space-y-2 min-w-60"><h2 className="font-semibold text-lg">Resultado mensual</h2>{[['Recibidas',rows.length],['Completadas',closed.length],['Por completar',rows.length-closed.length],['Fuera de plazo',late.length]].map(([name,n])=><div className="flex justify-between gap-4 text-sm" key={name}><span>{name}</span><strong>{n}</strong></div>)}</div></section><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{reports.map((r,i)=><button key={r.name} onClick={()=>setReport(i)} className={'norte-card tone-'+r.tone+' p-4 text-left space-y-4'}><r.icon size={26}/><strong className="block text-sm">{r.name}</strong></button>)}</div><div className="norte-panel p-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-[var(--text-secondary)]">{IS_MOCK_MODE?'Vista de demostración. Exportación oficial pendiente del backend.':'Exportación oficial pendiente de habilitar.'}</p><div className="flex gap-2"><button disabled title="Requiere backend de informes" className="flex items-center gap-2 rounded-xl border p-2 text-xs opacity-50"><FileSpreadsheet size={16}/>Excel</button><button disabled title="Requiere backend de informes" className="flex items-center gap-2 rounded-xl border p-2 text-xs opacity-50"><FileText size={16}/>PDF</button></div></div><Sheet open={report>=0} onOpenChange={o=>{if(!o)setReport(-1)}} title={reports[report]?.name??''} description={month}><div className="space-y-3">{report===2?signs.map(s=><div key={s.id} className="norte-panel p-3 text-sm"><strong>{s.signerName}</strong><p>{s.title}</p><p className="text-xs">{s.status}</p></div>):reports[report]?.rows.map(r=><RequestCard key={r.id} request={r}/>)}{(report===2?!signs.length:!reports[report]?.rows.length)&&<p className="text-sm">Sin registros.</p>}</div></Sheet></div>
 }

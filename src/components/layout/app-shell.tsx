@@ -2,6 +2,7 @@ import * as React from 'react'
 import {
   BarChart3,
   Bell,
+  ClockAlert,
   ChevronLeft,
   ChevronRight,
   FileSignature,
@@ -16,13 +17,14 @@ import {
   Ticket,
   Users,
 } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Spotlight } from '@/components/shared/spotlight'
+import { articleIcon } from '@/components/shared/norte'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { RicaLogo } from '@/components/ui/rica-logo'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { useTheme } from '@/components/shared/theme-provider'
 import { IS_MOCK_MODE } from '@/services/api-client'
@@ -30,6 +32,7 @@ import { supportHubService } from '@/services/support-hub.service'
 
 export type ModuleId =
   | 'inicio'
+  | 'atencion'
   | 'firmas'
   | 'solicitudes'
   | 'trazabilidad'
@@ -38,11 +41,12 @@ export type ModuleId =
   | 'configuracion'
 
 export const NAV_ITEMS: { id: ModuleId; label: string; icon: typeof Home }[] = [
-  { id: 'inicio', label: 'Inicio', icon: Home },
-  { id: 'firmas', label: 'Firmas', icon: FileSignature },
+  { id: 'inicio', label: 'Resumen general', icon: Home },
+  { id: 'atencion', label: 'Requiere atención', icon: ClockAlert },
   { id: 'solicitudes', label: 'Solicitudes', icon: Ticket },
-  { id: 'trazabilidad', label: 'Historial', icon: GitBranch },
-  { id: 'colaboradores', label: 'Colaboradores', icon: Users },
+  { id: 'firmas', label: 'Firmas', icon: FileSignature },
+  { id: 'trazabilidad', label: 'Actividad', icon: GitBranch },
+  { id: 'colaboradores', label: 'Equipo de soporte', icon: Users },
   { id: 'informes', label: 'Informes', icon: BarChart3 },
   { id: 'configuracion', label: 'Configuración', icon: Settings },
 ]
@@ -58,7 +62,6 @@ interface AppShellProps {
 export function AppShell({
   activeModule,
   onSelectModule,
-  globalSearch,
   onGlobalSearchChange,
   children,
 }: AppShellProps) {
@@ -66,7 +69,9 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [notifOpen, setNotifOpen] = React.useState(false)
   const { theme, toggleTheme } = useTheme()
-  const searchRef = React.useRef<HTMLInputElement>(null)
+  const [spotlightOpen,setSpotlightOpen] = React.useState(false)
+  const [syncing,setSyncing] = React.useState(false)
+  const queryClient = useQueryClient()
 
   const { data: notifications = [] } = useQuery({
     queryKey: ['notifications'],
@@ -79,17 +84,19 @@ export function AppShell({
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        searchRef.current?.focus()
+        setSpotlightOpen(o=>!o)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const handleManualSync = () => {
-    toast.success('Sincronización solicitada', {
-      description: 'Consultando estado actualizado de ServiceNow y ZapSign.',
-    })
+  const handleManualSync = async () => {
+    setSyncing(true)
+    try {
+      await Promise.all([['requests'],['signatures'],['dashboard-overview'],['notifications'],['traceability'],['collaborators']].map(queryKey=>queryClient.refetchQueries({queryKey,type:'active'},{throwOnError:true})))
+      toast.info(IS_MOCK_MODE?'Vista de demostración actualizada':'Datos del backend actualizados',{description:IS_MOCK_MODE?'No se consultaron sistemas externos.':'No confirma una sincronización con los sistemas de origen.'})
+    } catch {toast.error('No se pudo actualizar la vista')} finally {setSyncing(false)}
   }
 
   return (
@@ -128,14 +135,17 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 space-y-1 p-3" aria-label="Navegación principal">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.map((item,index) => {
             const Icon = item.icon
             const isActive = activeModule === item.id
             return (
+              <React.Fragment key={item.id}>
+              {!collapsed && (index===0||index===4||index===7) && <p className="text-[10px] tracking-widest text-white/65 px-3 pt-4 pb-1">{index===0?"ÁREA DE TRABAJO":index===4?"GESTIÓN":"PREFERENCIAS"}</p>}
               <button
-                key={item.id}
                 type="button"
                 onClick={() => {
+                  onGlobalSearchChange('')
+                  onGlobalSearchChange('')
                   onSelectModule(item.id)
                   setMobileOpen(false)
                 }}
@@ -160,6 +170,7 @@ export function AppShell({
                   <span className="relative z-10 truncate">{item.label}</span>
                 )}
               </button>
+              </React.Fragment>
             )
           })}
         </nav>
@@ -201,17 +212,7 @@ export function AppShell({
               <Menu className="h-5 w-5" />
             </Button>
 
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
-              <Input
-                ref={searchRef}
-                value={globalSearch}
-                onChange={(e) => onGlobalSearchChange(e.target.value)}
-                placeholder="Buscar tickets, firmas, colaboradores... (Ctrl+K)"
-                className="pl-9 h-9 bg-[var(--background)]"
-                aria-label="Buscador global"
-              />
-            </div>
+            <button type="button" onClick={()=>setSpotlightOpen(true)} className="flex items-center gap-2 bg-[var(--background)] rounded-xl border border-[var(--border)] px-3 py-2 text-xs w-full text-left" aria-label="Buscador global"><Search size={17}/><span className="flex-1 text-[var(--text-secondary)]">Buscar en Support Hub...</span><kbd className="hidden sm:inline text-[var(--text-secondary)]">Ctrl + K</kbd></button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -225,9 +226,10 @@ export function AppShell({
               variant="outline"
               size="sm"
               onClick={handleManualSync}
+              disabled={syncing}
               className="hidden md:inline-flex"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className={cn("h-3.5 w-3.5",syncing&&"motion-safe:animate-spin")} />
               <span>Sincronizar</span>
             </Button>
 
@@ -245,7 +247,7 @@ export function AppShell({
               </Button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg z-50">
+                <div className="liquid-glass absolute right-0 mt-2 w-[min(340px,85vw)] rounded-2xl p-3 shadow-xl z-50">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs font-semibold">
                       Notificaciones ({unreadCount} nuevas)
@@ -259,16 +261,16 @@ export function AppShell({
                     </button>
                   </div>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {notifications.map((n) => (
+                    {notifications.map((n) => {const Icon=articleIcon(n.title+' '+n.message);return (
                       <div
                         key={n.id}
                         className={cn(
-                          'rounded-lg border border-[var(--border)] p-2.5 text-xs',
-                          !n.read && 'bg-[var(--brand-blue-light)]/35 dark:bg-[var(--brand-primary)]/10'
+                          'norte-card p-3 text-xs',
+                          'tone-'+(n.type==='error'?'red':n.type==='warning'?'amber':n.type==='success'?'green':'blue')
                         )}
                       >
                         <div className="flex items-center justify-between font-medium">
-                          <span>{n.title}</span>
+                          <span className="flex gap-2 items-center"><Icon size={17}/>{n.title}</span>
                           <span className="text-[10px] text-[var(--muted-foreground)]">
                             {n.timestamp}
                           </span>
@@ -277,7 +279,7 @@ export function AppShell({
                           {n.message}
                         </p>
                       </div>
-                    ))}
+                    )})}
                   </div>
                 </div>
               )}
@@ -304,6 +306,7 @@ export function AppShell({
 
         {/* Page Body */}
         <main className="flex-1 p-4 lg:p-6">{children}</main>
+        {spotlightOpen&&<Spotlight onClose={()=>setSpotlightOpen(false)} onSelect={(module,q)=>{onGlobalSearchChange(q);onSelectModule(module)}}/>}
       </div>
     </div>
   )

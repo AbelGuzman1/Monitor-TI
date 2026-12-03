@@ -1,101 +1,22 @@
-import * as React from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Clock } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { ChevronRight, FileSignature } from 'lucide-react'
+import { articleIcon, toneFor, statusLabel } from '@/components/shared/norte'
 import { Skeleton } from '@/components/ui/skeleton'
-import { EmptyState, ErrorState } from '@/components/ui/states'
-import { StatusBadge } from '@/components/shared/status-badge'
+import { ErrorState } from '@/components/ui/states'
+import { Sheet } from '@/components/ui/sheet'
+import { RequestDetailsPage } from '@/pages/requests/RequestDetailsPage'
 import { supportHubService } from '@/services/support-hub.service'
-import type { SourceSystem } from '@/types/support-hub'
-
-export function TrazabilidadPage({ globalSearch }: { globalSearch: string }) {
-  const [sourceFilter, setSourceFilter] = React.useState<SourceSystem | 'all'>('all')
-
-  const { data = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['traceability'],
-    queryFn: () => supportHubService.getTraceabilityEvents(),
-  })
-
-  const filtered = React.useMemo(() => {
-    const q = globalSearch.trim().toLowerCase()
-    return data.filter((evt) => {
-      const matchesSource = sourceFilter === 'all' || evt.source === sourceFilter
-      const matchesQuery =
-        !q ||
-        evt.entityCode.toLowerCase().includes(q) ||
-        evt.entityTitle.toLowerCase().includes(q) ||
-        evt.action.toLowerCase().includes(q) ||
-        evt.actor.toLowerCase().includes(q)
-      return matchesSource && matchesQuery
-    })
-  }, [data, globalSearch, sourceFilter])
-
-  if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
-  if (isError) return <ErrorState onRetry={() => refetch()} />
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Trazabilidad</h1>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            Registro cronológico de eventos entre ZapSign, ServiceNow y Support Hub
-          </p>
-        </div>
-        <select
-          value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value as SourceSystem | 'all')}
-          aria-label="Filtrar por origen"
-          className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium"
-        >
-          <option value="all">Todos los orígenes</option>
-          <option value="ServiceNow">ServiceNow</option>
-          <option value="ZapSign">ZapSign</option>
-          <option value="SupportHub">Support Hub</option>
-        </select>
-      </div>
-
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="Sin eventos registrados"
-          description="No hay acontecimientos que coincidan con el filtro aplicado."
-          actionLabel="Limpiar filtro"
-          onAction={() => setSourceFilter('all')}
-        />
-      ) : (
-        <Card>
-          <CardContent className="pt-6">
-            <ol className="relative space-y-6 border-l border-[var(--border)] ml-3 pl-6">
-              {filtered.map((evt) => (
-                <li key={evt.id} className="relative">
-                  <span className="absolute -left-[29px] top-1 h-3 w-3 rounded-full bg-[var(--brand-primary)] ring-4 ring-[var(--surface)]" />
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[var(--primary)]">
-                        {evt.entityCode}
-                      </span>
-                      <Badge variant="outline">{evt.source}</Badge>
-                      <StatusBadge status={evt.statusAfter} />
-                    </div>
-                    <span className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
-                      <Clock className="h-3.5 w-3.5" />
-                      {new Date(evt.timestamp).toLocaleString('es-DO')}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-sm font-semibold">{evt.action}</p>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {evt.entityTitle} — {evt.details}
-                  </p>
-                  <p className="mt-1 text-[11px] font-medium text-[var(--muted-foreground)]">
-                    Actor: {evt.actor}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  )
+import type { TraceabilityEvent } from '@/types/support-hub'
+export function TrazabilidadPage({globalSearch}:{globalSearch:string}){
+ const events=useQuery({queryKey:['traceability'],queryFn:supportHubService.getTraceabilityEvents})
+ const requests=useQuery({queryKey:['requests'],queryFn:supportHubService.getRequests})
+ const [source,setSource]=useState('all'),[selected,setSelected]=useState<TraceabilityEvent|null>(null),[detail,setDetail]=useState<string|null>(null)
+ if(events.isLoading||requests.isLoading)return <Skeleton className="h-96"/>
+ if(events.isError||requests.isError)return <ErrorState onRetry={()=>{void events.refetch();void requests.refetch()}}/>
+ if(detail)return <RequestDetailsPage requestId={detail} onBack={()=>setDetail(null)}/>
+ const rows=(events.data??[]).filter(e=>(source==='all'||e.source===source)&&[e.entityCode,e.entityTitle,e.action,e.actor].join(' ').toLowerCase().includes(globalSearch.toLowerCase())).sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp))
+ const grouped=new Map<string,TraceabilityEvent[]>();for(const e of rows){const key=new Date(e.timestamp).toLocaleDateString('es-DO',{day:'numeric',month:'long',year:'numeric'});grouped.set(key,[...(grouped.get(key)??[]),e])}
+ const find=(e:TraceabilityEvent)=>requests.data?.find(r=>r.ticketNumber===e.entityCode)
+ return <div className="space-y-5"><header className="flex justify-between flex-wrap gap-3"><div><h1 className="text-2xl font-semibold">Actividad</h1><p className="text-sm text-[var(--text-secondary)]">Historial de solicitudes, entregas y firmas.</p></div><select aria-label="Filtrar por origen" value={source} onChange={e=>setSource(e.target.value)} className="rounded-xl border bg-[var(--surface)] px-3 py-2 text-xs">{['all','ServiceNow','ZapSign','SupportHub'].map(s=><option key={s} value={s}>{s==='all'?'Todos los orígenes':s}</option>)}</select></header>{[...grouped].map(([date,items])=><section key={date} className="space-y-2"><h2 className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">{date}</h2>{items.map(e=>{const Icon=e.source==='ZapSign'?FileSignature:articleIcon(e.entityTitle);return <button key={e.id} className={'norte-card tone-'+toneFor(e.statusAfter)+' p-3 w-full text-left flex items-center gap-3'} onClick={()=>setSelected(e)}><span className="norte-icon h-12 w-12"><Icon size={24}/></span><span className="flex-1 min-w-0"><strong className="block text-sm">{e.action}</strong><span className="block text-xs">{e.entityTitle} · {e.entityCode}</span><span className="block text-xs mt-1">{statusLabel[e.statusAfter]} · {new Date(e.timestamp).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'})}</span></span><span className="w-28 text-right text-xs">{find(e)?.assignee||'Sin asignación informada'}</span><ChevronRight size={16}/></button>})}</section>)}{!rows.length&&<p className="text-sm">Sin eventos.</p>}<Sheet open={!!selected} onOpenChange={o=>{if(!o)setSelected(null)}} title={selected?.action??''} description={selected?.entityCode}><div className="space-y-3 text-sm"><p>{selected?.entityTitle}</p><p>{selected?.details}</p><p>Actor del evento: {selected?.actor}</p><p>Origen: {selected?.source}</p>{selected&&find(selected)&&<button className="bg-[var(--primary)] text-[var(--primary-foreground)] rounded-xl px-4 py-2" onClick={()=>{setDetail(find(selected)!.id);setSelected(null)}}>Consultar solicitud</button>}</div></Sheet></div>
 }

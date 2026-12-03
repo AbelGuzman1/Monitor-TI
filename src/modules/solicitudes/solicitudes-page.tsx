@@ -1,215 +1,24 @@
-import * as React from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
-import { LayoutGrid, List } from 'lucide-react'
-import { DataTable } from '@/components/shared/data-table'
-import { SeguimientoPage } from '@/modules/seguimiento/seguimiento-page'
-import { PriorityBadge, StatusBadge } from '@/components/shared/status-badge'
-import { CompactRequestStepper } from '@/components/requests/CompactRequestStepper'
+import { Package, ChevronDown, ChevronRight, List, LayoutGrid } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { RequestCard, requestTone, articleIcon, statusLabel, isOverdue } from '@/components/shared/norte'
 import { RequestDetailsPage } from '@/pages/requests/RequestDetailsPage'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
+import { Skeleton } from '@/components/ui/skeleton'
 import { supportHubService } from '@/services/support-hub.service'
-import type {
-  OperationalStatus,
-  PriorityLevel,
-  SupportRequest,
-} from '@/types/support-hub'
-
-export function SolicitudesPage({ globalSearch }: { globalSearch: string }) {
-  const [viewMode, setViewMode] = React.useState<'lista' | 'tablero'>('lista')
-  const [statusFilter, setStatusFilter] = React.useState<OperationalStatus | 'all'>('all')
-  const [priorityFilter, setPriorityFilter] = React.useState<PriorityLevel | 'all'>('all')
-  const [selected, setSelected] = React.useState<SupportRequest | null>(null)
-
-  const { data = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['requests'],
-    queryFn: () => supportHubService.getRequests(),
-  })
-
-  const filtered = React.useMemo(() => {
-    const q = globalSearch.trim().toLowerCase()
-    return data.filter((item) => {
-      const matchesStatus = statusFilter === 'all' || item.status === statusFilter
-      const matchesPriority =
-        priorityFilter === 'all' || item.priority === priorityFilter
-      const matchesQuery =
-        !q ||
-        item.ticketNumber.toLowerCase().includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.requester.toLowerCase().includes(q) ||
-        item.assignee.toLowerCase().includes(q)
-      return matchesStatus && matchesPriority && matchesQuery
-    })
-  }, [data, globalSearch, statusFilter, priorityFilter])
-
-  const columns: ColumnDef<SupportRequest, unknown>[] = [
-    {
-      accessorKey: 'ticketNumber',
-      header: 'Ticket',
-      cell: ({ row }) => (
-        <span className="font-semibold text-[var(--primary)]">
-          {row.original.ticketNumber}
-        </span>
-      ),
-    },
-    {
-      accessorKey: 'title',
-      header: 'Asunto',
-      cell: ({ row }) => <span className="font-medium">{row.original.title}</span>,
-    },
-    { accessorKey: 'department', header: 'Departamento' },
-    { accessorKey: 'assignee', header: 'Responsable' },
-    {
-      accessorKey: 'priority',
-      header: 'Prioridad',
-      cell: ({ row }) => <PriorityBadge priority={row.original.priority} />,
-    },
-    {
-      accessorKey: 'status',
-      header: 'Progreso',
-      cell: ({ row }) => {
-        const st = row.original.status
-        const pct =
-          st === 'completado' ? 100 : st === 'en_proceso' ? 67 : st === 'observado' ? 50 : 33
-        return (
-          <CompactRequestStepper
-            progressPercentage={pct}
-            steps={[
-              { id: '1', title: 'Solicitud', status: 'completed' },
-              { id: '2', title: 'Aprobación', status: 'completed' },
-              {
-                id: '3',
-                title: 'Preparación',
-                status: pct >= 50 ? 'completed' : 'active',
-              },
-              {
-                id: '4',
-                title: 'Entrega',
-                status: pct >= 67 ? 'completed' : 'pending',
-              },
-              {
-                id: '5',
-                title: 'Firma',
-                status:
-                  st === 'completado'
-                    ? 'completed'
-                    : st === 'en_proceso'
-                      ? 'overdue'
-                      : 'pending',
-              },
-              {
-                id: '6',
-                title: 'Cierre',
-                status: st === 'completado' ? 'completed' : 'pending',
-              },
-            ]}
-          />
-        )
-      },
-    },
-    {
-      accessorKey: 'status',
-      id: 'status-badge',
-      header: 'Estado',
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
-    },
-  ]
-
-  if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
-  if (isError) return <ErrorState onRetry={() => refetch()} />
-
-  if (selected) {
-    return (
-      <RequestDetailsPage
-        requestId={selected.id}
-        onBack={() => setSelected(null)}
-      />
-    )
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">
-            Solicitudes (ServiceNow)
-          </h1>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            Gestión de incidentes y requerimientos operativos
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg bg-[var(--surface-secondary)] p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode('lista')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
-                viewMode === 'lista'
-                  ? 'bg-[var(--brand-primary)] text-[var(--text-on-primary)]'
-                  : 'text-[var(--text-secondary)]'
-              }`}
-            >
-              <List className="h-3.5 w-3.5" />
-              Lista
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('tablero')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
-                viewMode === 'tablero'
-                  ? 'bg-[var(--brand-primary)] text-[var(--text-on-primary)]'
-                  : 'text-[var(--text-secondary)]'
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              Tablero
-            </button>
-          </div>
-          <select
-            value={priorityFilter}
-            onChange={(e) =>
-              setPriorityFilter(e.target.value as PriorityLevel | 'all')
-            }
-            aria-label="Filtrar por prioridad"
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium"
-          >
-            <option value="all">Todas las prioridades</option>
-            <option value="critica">Crítica</option>
-            <option value="alta">Alta</option>
-            <option value="media">Media</option>
-            <option value="baja">Baja</option>
-          </select>
-          <select
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as OperationalStatus | 'all')
-            }
-            aria-label="Filtrar por estado"
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium"
-          >
-            <option value="all">Todos los estados</option>
-            <option value="pendiente">Pendiente</option>
-            <option value="en_proceso">En proceso</option>
-            <option value="observado">Observado</option>
-            <option value="completado">Completado</option>
-          </select>
-        </div>
-      </div>
-
-      {viewMode === 'tablero' ? (
-        <SeguimientoPage />
-      ) : (
-        <DataTable
-          data={filtered}
-          columns={columns}
-          onRowClick={setSelected}
-          onResetFilters={() => {
-            setStatusFilter('all')
-            setPriorityFilter('all')
-          }}
-        />
-      )}
-    </div>
-  )
+import type { SupportRequest } from '@/types/support-hub'
+export function SolicitudesPage({globalSearch,initialFilter='all'}:{globalSearch:string,initialFilter?:string}){
+ const query=useQuery({queryKey:['requests'],queryFn:supportHubService.getRequests})
+ const [filter,setFilter]=useState(initialFilter),[priority,setPriority]=useState('all'),[view,setView]=useState('lista'),[expanded,setExpanded]=useState<string[]>([]),[selected,setSelected]=useState<string|null>(null)
+ if(query.isLoading)return <Skeleton className="h-96"/>
+ if(query.isError)return <ErrorState onRetry={()=>query.refetch()}/>
+ if(selected)return <RequestDetailsPage requestId={selected} onBack={()=>setSelected(null)}/>
+ const all=query.data??[], search=globalSearch.trim().toLowerCase()
+ const filtered=all.filter(r=>(filter==='all'||(filter==='vencido'?(r.status==='vencido'||r.status!=='completado'&&Number.isFinite(Date.parse(r.slaTargetAt))&&Date.parse(r.slaTargetAt)<Date.now()):r.status===filter))&&(priority==='all'||priority===r.priority)&&[r.title,r.ticketNumber,r.assignee,r.requester,r.parentRequestNumber??''].join(' ').toLowerCase().includes(search))
+ const groups=new Map<string,SupportRequest[]>();for(const r of filtered){const key=r.parentRequestNumber||r.id;groups.set(key,[...(groups.get(key)??[]),r])}
+ return <div className="space-y-5"><header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold">{initialFilter==='vencido'?'Requiere atención':'Solicitudes de equipos'}</h1><p className="text-sm text-[var(--text-secondary)]">Artículos y responsables de ServiceNow · {filtered.length} registros</p></div><div className="flex items-center gap-2"><div className="flex bg-[var(--surface-secondary)] rounded-xl p-1">{['lista','tablero'].map(v=><button key={v} onClick={()=>setView(v)} className={'flex items-center gap-1 text-xs px-3 py-2 rounded-lg '+(v===view?'bg-[var(--surface-primary)] shadow-sm':'')}>{v==='lista'?<List size={14}/>:<LayoutGrid size={14}/>} {v==='lista'?'Lista':'Tablero'}</button>)}</div><select aria-label="Filtrar por prioridad" value={priority} onChange={e=>setPriority(e.target.value)} className="rounded-xl border px-3 py-2 text-xs bg-[var(--surface)]">{['all','critica','alta','media','baja'].map(s=><option key={s} value={s}>{s==='all'?'Todas las prioridades':s}</option>)}</select></div></header>
+ <div className="flex gap-2 flex-wrap">{[{id:'all',label:'Todas',tone:'gray'},{id:'en_proceso',label:'En proceso',tone:'blue'},{id:'pendiente',label:'Pendientes',tone:'amber'},{id:'vencido',label:'Retrasadas',tone:'red'},{id:'completado',label:'Completadas',tone:'green'},{id:'observado',label:'Observadas',tone:'amber'}].map(s=><button key={s.id} aria-pressed={filter===s.id} onClick={()=>setFilter(s.id)} className={'tone-'+s.tone+' rounded-full px-4 py-2 text-xs font-medium '+(filter===s.id?'bg-[var(--tone-mid)] ring-1 ring-[var(--tone-accent)]':'bg-[var(--tone-bg)]')+' text-[var(--tone-text)]'}>{s.label}</button>)}</div>
+ {view==='tablero'?<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{['blue','amber','red','green'].map((tone,i)=><section key={tone} className="norte-panel p-3 space-y-3"><h2 className="font-semibold text-sm">{['En proceso','Pendientes','Retrasadas','Completadas'][i]}</h2>{filtered.filter(r=>requestTone(r)===tone).map(r=><RequestCard key={r.id} request={r} onClick={()=>setSelected(r.id)}/>)}</section>)}</div>:<div className="space-y-3">{[...groups].map(([key,items])=>{const only=items.length===1?items[0]:null;const Icon=only?articleIcon(only.title):Package;const tones=new Set(items.map(requestTone));const groupTone=items.some(isOverdue)?"red":tones.size===1?requestTone(items[0]):"gray";const owners=[...new Set(items.map(r=>r.assignee||"Sin asignar"))];return items[0].parentRequestNumber?<section key={key} className={"norte-card tone-"+groupTone+" p-3"}><button className="flex w-full items-center gap-3 text-left" aria-expanded={(expanded.includes(key)||!!search)} onClick={()=>setExpanded(prev=>prev.includes(key)?prev.filter(x=>x!==key):[...prev,key])}><span className="norte-icon h-12 w-12"><Icon size={24}/></span><span className="flex-1 min-w-0"><strong className="block text-sm">{only?only.title:"Solicitud de varios artículos"}</strong><span className="block text-xs">{key} · {items.length} {items.length===1?"artículo":"artículos"} · {items[0].requester}</span><span className="block text-xs mt-1">{only?(isOverdue(only)?statusLabel.vencido:statusLabel[only.status]):items.map(r=>r.title).join(" · ")}</span></span><span className="text-xs text-right max-w-[150px] shrink-0">{owners.join(" · ")}</span>{expanded.includes(key)?<ChevronDown/>:<ChevronRight/>}</button><AnimatePresence>{expanded.includes(key)&&<motion.div initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} className="overflow-hidden"><div className="pt-3 space-y-2">{items.map(r=><div key={r.id}><RequestCard request={r} onClick={()=>setSelected(r.id)}/>{r.tasks?.map(t=><div className="ml-8 mt-1 flex gap-2 text-xs text-[var(--text-secondary)]" key={t.number}><span>{t.number}</span><span className="flex-1">{t.title}</span><span>{t.assignee||'Sin asignar'}</span></div>)}</div>)}</div></motion.div>}</AnimatePresence></section>:<RequestCard key={key} request={items[0]} onClick={()=>setSelected(items[0].id)}/>})}</div>}
+ {!filtered.length&&<p className="text-sm text-[var(--text-secondary)] p-4">No hay registros que coincidan con los filtros.</p>}</div>
 }

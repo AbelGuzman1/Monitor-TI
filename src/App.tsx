@@ -12,7 +12,7 @@ import { ColaboradoresPage } from '@/modules/colaboradores/colaboradores-page'
 import { InformesPage } from '@/modules/informes/informes-page'
 import { ConfiguracionPage } from '@/modules/configuracion/configuracion-page'
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -29,6 +29,8 @@ export function App() {
     switch (activeModule) {
       case 'inicio':
         return <InicioPage onNavigate={setActiveModule} />
+      case 'atencion':
+        return <SolicitudesPage globalSearch={globalSearch} initialFilter="vencido" />
       case 'firmas':
         return <FirmasPage globalSearch={globalSearch} />
       case 'solicitudes':

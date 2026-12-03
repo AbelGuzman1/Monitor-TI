@@ -1,140 +1,21 @@
-import * as React from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
-import { DataTable } from '@/components/shared/data-table'
-import { StatusBadge } from '@/components/shared/status-badge'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ErrorState } from '@/components/ui/states'
+import { Clock, CircleAlert, CheckCircle2, FileSignature, ArrowUpRight } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
-import { Badge } from '@/components/ui/badge'
+import { ErrorState } from '@/components/ui/states'
+import { Skeleton } from '@/components/ui/skeleton'
 import { supportHubService } from '@/services/support-hub.service'
-import type { OperationalStatus, SignatureDocument } from '@/types/support-hub'
-
-export function FirmasPage({ globalSearch }: { globalSearch: string }) {
-  const [statusFilter, setStatusFilter] = React.useState<OperationalStatus | 'all'>('all')
-  const [selected, setSelected] = React.useState<SignatureDocument | null>(null)
-
-  const { data = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['signatures'],
-    queryFn: () => supportHubService.getSignatures(),
-  })
-
-  const filtered = React.useMemo(() => {
-    const q = globalSearch.trim().toLowerCase()
-    return data.filter((item) => {
-      const matchesStatus = statusFilter === 'all' || item.status === statusFilter
-      const matchesQuery =
-        !q ||
-        item.code.toLowerCase().includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.signerName.toLowerCase().includes(q) ||
-        item.department.toLowerCase().includes(q)
-      return matchesStatus && matchesQuery
-    })
-  }, [data, globalSearch, statusFilter])
-
-  const columns: ColumnDef<SignatureDocument, unknown>[] = [
-    {
-      accessorKey: 'code',
-      header: 'Código',
-      cell: ({ row }) => (
-        <span className="font-semibold text-[var(--primary)]">
-          {row.original.code}
-        </span>
-      ),
-    },
-    {
-      accessorKey: 'title',
-      header: 'Documento',
-      cell: ({ row }) => (
-        <span className="font-medium">{row.original.title}</span>
-      ),
-    },
-    { accessorKey: 'signerName', header: 'Firmante' },
-    { accessorKey: 'department', header: 'Departamento' },
-    {
-      accessorKey: 'status',
-      header: 'Estado',
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
-    },
-    {
-      accessorKey: 'dueAt',
-      header: 'Vencimiento',
-      cell: ({ row }) =>
-        new Date(row.original.dueAt).toLocaleDateString('es-DO'),
-    },
-  ]
-
-  if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
-  if (isError) return <ErrorState onRetry={() => refetch()} />
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Firmas (ZapSign)</h1>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            Control de documentos enviados a firma electrónica
-          </p>
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as OperationalStatus | 'all')
-          }
-          aria-label="Filtrar por estado"
-          className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium"
-        >
-          <option value="all">Todos los estados</option>
-          <option value="pendiente">Pendiente</option>
-          <option value="en_proceso">En proceso</option>
-          <option value="firmado">Firmado</option>
-          <option value="vencido">Vencido</option>
-        </select>
-      </div>
-
-      <DataTable
-        data={filtered}
-        columns={columns}
-        onRowClick={setSelected}
-        onResetFilters={() => setStatusFilter('all')}
-      />
-
-      <Sheet
-        open={Boolean(selected)}
-        onOpenChange={(open) => !open && setSelected(null)}
-        title={selected?.code ?? ''}
-        description={selected?.title}
-      >
-        {selected && (
-          <div className="space-y-4 text-xs">
-            <div className="flex items-center gap-2">
-              <StatusBadge status={selected.status} />
-              <Badge variant="outline">{selected.source}</Badge>
-            </div>
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--border)] p-4">
-              <div>
-                <span className="text-[var(--muted-foreground)]">Firmante</span>
-                <p className="mt-0.5 font-medium">{selected.signerName}</p>
-              </div>
-              <div>
-                <span className="text-[var(--muted-foreground)]">Correo</span>
-                <p className="mt-0.5 font-medium">{selected.signerEmail}</p>
-              </div>
-              <div>
-                <span className="text-[var(--muted-foreground)]">Departamento</span>
-                <p className="mt-0.5 font-medium">{selected.department}</p>
-              </div>
-              <div>
-                <span className="text-[var(--muted-foreground)]">Vencimiento</span>
-                <p className="mt-0.5 font-medium">
-                  {new Date(selected.dueAt).toLocaleString('es-DO')}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-      </Sheet>
-    </div>
-  )
+import { articleIcon } from '@/components/shared/norte'
+import type { SignatureDocument } from '@/types/support-hub'
+export function FirmasPage({globalSearch}:{globalSearch:string}){
+ const query=useQuery({queryKey:['signatures'],queryFn:supportHubService.getSignatures})
+ const [active,setActive]=useState(-1),[selected,setSelected]=useState<SignatureDocument|null>(null)
+ if(query.isLoading)return <Skeleton className="h-96"/>
+ if(query.isError)return <ErrorState onRetry={()=>query.refetch()}/>
+ const all=query.data??[], done=all.filter(s=>s.status==='firmado'||s.status==='completado'), waiting=all.filter(s=>!done.includes(s)), late=waiting.filter(s=>s.status==='vencido'||Number.isFinite(Date.parse(s.dueAt))&&Date.parse(s.dueAt)<Date.now()), pending=waiting.filter(s=>!late.includes(s))
+ const groups=[{name:'Pendientes',tone:'amber',items:pending,icon:Clock},{name:'Retrasadas',tone:'red',items:late,icon:CircleAlert},{name:'Firmadas',tone:'green',items:done,icon:CheckCircle2}]
+ const circ=2*Math.PI*54
+ const visibleGroup=active>=0?active:active===-1&&globalSearch?groups.findIndex(g=>g.items.some(s=>(s.code+' '+s.title+' '+s.signerName).toLowerCase().includes(globalSearch.toLowerCase()))):-1
+ const rows=groups[visibleGroup]?.items.filter(s=>(s.signerName+' '+s.title+' '+s.code+' '+s.department).toLowerCase().includes(globalSearch.toLowerCase()))??[]
+ return <div className="space-y-5"><header><h1 className="text-2xl font-semibold">Control de firmas</h1><p className="text-sm text-[var(--text-secondary)]">Consulta quién falta por firmar y qué documentos requieren atención.</p></header><section className="norte-panel p-6 flex flex-wrap justify-center items-center gap-8"><svg viewBox="0 0 150 150" className="w-44" role="img" aria-label={all.length+' registros de firma'}><circle cx="75" cy="75" r="54" stroke="var(--tone-gray-mid)" strokeWidth="14" fill="none"/>{groups.map((g,i)=>g.items.length>0&&<circle key={g.name} cx="75" cy="75" r="54" stroke={'var(--tone-'+g.tone+'-accent)'} strokeWidth="14" fill="none" strokeDasharray={Math.max(0,g.items.length/(all.length||1)*circ-4)+' '+circ} strokeDashoffset={-groups.slice(0,i).reduce((n,v)=>n+v.items.length,0)/(all.length||1)*circ} transform="rotate(-90 75 75)"/>)}<text x="75" y="75" textAnchor="middle" fontSize="26" fontWeight="600" fill="var(--text-primary)">{all.length?Math.round(done.length/all.length*100):0}%</text><text x="75" y="90" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">Firmadas</text></svg><div className="space-y-3 min-w-56"><h2 className="text-lg font-semibold">{all.length} registros de firma</h2>{groups.map((g,i)=><button key={g.name} onClick={()=>{setActive(i);setSelected(null)}} className={'tone-'+g.tone+' w-full flex items-center gap-3 px-2 py-1 rounded-lg hover:bg-[var(--tone-bg)]'}><span className="h-3 w-3 rounded-full bg-[var(--tone-accent)]"/><span className="flex-1 text-left text-sm">{g.name}</span><strong className="text-[var(--tone-text)]">{g.items.length}</strong></button>)}</div></section><div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{groups.map((g,i)=><button key={g.name} onClick={()=>{setActive(i);setSelected(null)}} className={'norte-card tone-'+g.tone+' p-5 text-left space-y-3'}><span className="flex justify-between"><g.icon size={25}/><ArrowUpRight size={17}/></span><span className="block text-4xl font-semibold">{g.items.length}</span><span className="block text-sm">{g.name}</span></button>)}</div><p className="text-xs text-[var(--text-secondary)]">El seguimiento individual y la relación con artículos dependen de los datos de integración disponibles.</p><Sheet open={visibleGroup>=0} onOpenChange={o=>{if(!o){setActive(-2);setSelected(null)}}} title={groups[visibleGroup]?.name??''} description={groups[visibleGroup]?.items.length+' registros'}><div className="space-y-3">{rows.map(s=>{const Icon=articleIcon(s.title);return <button key={s.id} className={'norte-card tone-'+groups[visibleGroup].tone+' p-3 w-full text-left flex gap-3 items-center'} onClick={()=>setSelected(selected?.id===s.id?null:s)}><span className="norte-icon w-10 h-10"><Icon size={22}/></span><span className="flex-1"><strong className="block text-sm">{s.signerName}</strong><span className="block text-xs">{s.title}</span><span className="block text-xs mt-1">{s.code}</span>{selected?.id===s.id&&<span className="block text-xs mt-2">{s.department} · Vence {new Date(s.dueAt).toLocaleDateString('es-DO')} · {s.signerEmail}</span>}</span><span className="text-xs text-right max-w-24">{s.assignee||'Sin responsable informado'}</span><FileSignature size={16}/></button>})}{!rows.length&&<p className="text-sm">Sin registros.</p>}</div></Sheet></div>
 }
