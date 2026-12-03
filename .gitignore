@@ -1,0 +1,10 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+# Local configuration
+.env
+.env.*
+!.env.example
+*.local
+*.log
